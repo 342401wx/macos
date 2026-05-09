@@ -1,0 +1,9 @@
+export { FinderApp } from './FinderApp';
+export { SafariApp } from './SafariApp';
+export { TerminalApp } from './TerminalApp';
+export { CalculatorApp } from './CalculatorApp';
+export { CalendarApp } from './CalendarApp';
+export { NotesApp } from './NotesApp';
+export { PhotosApp } from './PhotosApp';
+export { TextEditApp } from './TextEditApp';
+export { SettingsApp } from './SettingsApp';
