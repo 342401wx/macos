@@ -84,6 +84,59 @@ export const PhotosApp = () => {
         </div>
       </div>
 
+      {/* 照片查看器 */}
+      <AnimatePresence>
+        {selectedPhoto && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
+            onClick={() => setSelectedPhoto(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.9 }}
+              className="max-w-3xl max-h-[80vh] w-full mx-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                className="aspect-video rounded-xl overflow-hidden flex items-center justify-center"
+                style={{ backgroundColor: currentPhoto?.color || '#333' }}
+              >
+                <div className="text-white text-center">
+                  <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" className="mx-auto mb-4">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                  </svg>
+                  <h2 className="text-2xl font-bold">{currentPhoto?.name}</h2>
+                  <p className="text-white/60">{currentPhoto?.category} · {currentPhoto?.date}</p>
+                </div>
+              </div>
+              <div className="flex justify-center mt-4 space-x-4">
+                <button className="px-4 py-2 bg-white/20 text-white rounded-lg hover:bg-white/30">
+                  ❤️ 收藏
+                </button>
+                <button className="px-4 py-2 bg-white/20 text-white rounded-lg hover:bg-white/30">
+                  📤 分享
+                </button>
+                <button className="px-4 py-2 bg-white/20 text-white rounded-lg hover:bg-white/30">
+                  🗑️ 删除
+                </button>
+              </div>
+            </motion.div>
+            <button
+              onClick={() => setSelectedPhoto(null)}
+              className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center bg-white/20 text-white rounded-full hover:bg-white/30"
+            >
+              ✕
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="flex-1 flex overflow-hidden">
         {/* 照片网格 */}
         <div className="flex-1 p-4 overflow-y-auto">

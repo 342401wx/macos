@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useSystemStore } from '../../stores';
 
 export const SettingsApp = () => {
-  const { isDarkMode, toggleDarkMode, accentColor, setAccentColor } = useSystemStore();
+  const isDarkMode = useSystemStore((s) => s.isDarkMode);
+  const toggleDarkMode = useSystemStore((s) => s.toggleDarkMode);
+  const accentColor = useSystemStore((s) => s.accentColor);
+  const setAccentColor = useSystemStore((s) => s.setAccentColor);
   const [selectedSection, setSelectedSection] = useState('通用');
 
   const sections = [
@@ -15,7 +18,7 @@ export const SettingsApp = () => {
     { id: '控制中心', icon: '🎛️', label: '控制中心' },
     { id: 'Siri与聚焦', icon: '🔍', label: 'Siri与聚焦' },
     { id: '隐私与安全性', icon: '🔒', label: '隐私与安全性' },
-    { id: '桌面与程序坞', icon: '🪟', label: '桌面与程序坞' },
+    { id: '程序坞与菜单栏', icon: '🪟', label: '程序坞与菜单栏' },
     { id: '通知', icon: '🔔', label: '通知' },
     { id: '声音', icon: '🔊', label: '声音' },
     { id: '网络', icon: '🌐', label: '网络' },
@@ -197,6 +200,162 @@ export const SettingsApp = () => {
                   <button className="w-12 h-6 bg-blue-500 rounded-full relative">
                     <div className="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow" />
                   </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case '程序坞与菜单栏':
+        return (
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold">程序坞与菜单栏</h3>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div>
+                  <div className="font-medium">自动显示和隐藏程序坞</div>
+                  <div className="text-sm text-gray-500">鼠标移到底边时显示程序坞</div>
+                </div>
+                <div className="w-12 h-6 bg-blue-500 rounded-full relative cursor-pointer">
+                  <div className="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div>
+                  <div className="font-medium">程序坞大小</div>
+                  <div className="text-sm text-gray-500">调整程序坞图标大小</div>
+                </div>
+                <input type="range" min="0" max="2" defaultValue="1" className="w-32" />
+              </div>
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div>
+                  <div className="font-medium">放大</div>
+                  <div className="text-sm text-gray-500">鼠标悬停时放大图标</div>
+                </div>
+                <div className="w-12 h-6 bg-blue-500 rounded-full relative cursor-pointer">
+                  <div className="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div>
+                  <div className="font-medium">在菜单栏中显示</div>
+                  <div className="text-sm text-gray-500">在全屏应用中显示程序坞</div>
+                </div>
+                <div className="w-12 h-6 bg-gray-300 dark:bg-gray-600 rounded-full relative cursor-pointer">
+                  <div className="absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow" />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case '壁纸':
+        return (
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold">壁纸</h3>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { id: 'sonoma', name: 'Sonoma', colors: ['#667eea', '#764ba2'] },
+                { id: 'ventura', name: 'Ventura', colors: ['#0f0c29', '#302b63'] },
+                { id: 'monterey', name: 'Monterey', colors: ['#1a1a2e', '#e94560'] },
+                { id: 'bigsur', name: 'Big Sur', colors: ['#f093fb', '#f5576c'] },
+                { id: 'catalina', name: 'Catalina', colors: ['#4facfe', '#00f2fe'] },
+                { id: 'gradient', name: '渐变', colors: ['#667eea', '#f093fb'] },
+              ].map((wp) => (
+                <button
+                  key={wp.id}
+                  className="aspect-video rounded-lg overflow-hidden border-2 border-transparent hover:border-blue-500 transition-colors"
+                  style={{ background: `linear-gradient(135deg, ${wp.colors[0]}, ${wp.colors[1]})` }}
+                >
+                  <div className="h-full flex items-end p-2">
+                    <span className="text-white text-xs font-medium drop-shadow">{wp.name}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+
+      case '声音':
+        return (
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold">声音</h3>
+            <div className="space-y-4">
+              <div>
+                <label className="block font-medium mb-2">输出音量</label>
+                <div className="flex items-center space-x-3">
+                  <span className="text-sm">🔈</span>
+                  <input type="range" min="0" max="100" defaultValue="50" className="flex-1" />
+                  <span className="text-sm">🔊</span>
+                </div>
+              </div>
+              <div>
+                <label className="block font-medium mb-2">提示音量</label>
+                <div className="flex items-center space-x-3">
+                  <span className="text-sm">🔈</span>
+                  <input type="range" min="0" max="100" defaultValue="75" className="flex-1" />
+                  <span className="text-sm">🔊</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div>
+                  <div className="font-medium">启动时播放声音</div>
+                  <div className="text-sm text-gray-500">开机时播放启动音</div>
+                </div>
+                <div className="w-12 h-6 bg-blue-500 rounded-full relative">
+                  <div className="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div>
+                  <div className="font-medium">在菜单栏中显示音量</div>
+                  <div className="text-sm text-gray-500">快速调整音量</div>
+                </div>
+                <div className="w-12 h-6 bg-blue-500 rounded-full relative">
+                  <div className="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow" />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case '显示器':
+        return (
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold">显示器</h3>
+            <div className="space-y-4">
+              <div>
+                <label className="block font-medium mb-2">分辨率</label>
+                <select className="w-full px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded-md border-none">
+                  <option>默认</option>
+                  <option>缩放 (1920×1080)</option>
+                  <option>缩放 (1280×720)</option>
+                  <option>更多空间 (2560×1440)</option>
+                </select>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div>
+                  <div className="font-medium">原彩显示</div>
+                  <div className="text-sm text-gray-500">根据环境光自动调整色温</div>
+                </div>
+                <div className="w-12 h-6 bg-blue-500 rounded-full relative">
+                  <div className="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div>
+                  <div className="font-medium">夜览</div>
+                  <div className="text-sm text-gray-500">减少蓝光，保护眼睛</div>
+                </div>
+                <div className="w-12 h-6 bg-gray-300 dark:bg-gray-600 rounded-full relative">
+                  <div className="absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow" />
+                </div>
+              </div>
+              <div>
+                <label className="block font-medium mb-2">亮度</label>
+                <div className="flex items-center space-x-3">
+                  <span className="text-sm">☀️</span>
+                  <input type="range" min="0" max="100" defaultValue="80" className="flex-1" />
                 </div>
               </div>
             </div>

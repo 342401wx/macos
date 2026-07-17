@@ -10,6 +10,18 @@ const bookmarks = [
   { name: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '' },
 ];
 
+// 收藏夹快速链接
+const favorites = [
+  { name: 'Apple', url: 'apple', color: '#333' },
+  { name: 'Google', url: 'google', color: '#4285F4' },
+  { name: 'GitHub', url: 'github', color: '#24292e' },
+  { name: 'YouTube', url: 'youtube', color: '#FF0000' },
+  { name: 'Wikipedia', url: 'wikipedia', color: '#000000' },
+  { name: 'Twitter', url: 'twitter', color: '#1DA1F2' },
+  { name: 'Reddit', url: 'reddit', color: '#FF4500' },
+  { name: 'Stack Overflow', url: 'stackoverflow', color: '#F48024' },
+];
+
 // 标签页内容
 const tabContents: Record<string, { title: string; content: React.ReactNode }> = {
   'apple': {
@@ -61,34 +73,102 @@ const tabContents: Record<string, { title: string; content: React.ReactNode }> =
   },
 };
 
+interface Tab {
+  id: string;
+  url: string;
+  title: string;
+  history: string[];
+  historyIndex: number;
+}
+
 export const SafariApp = () => {
-  const [tabs, setTabs] = useState([{ id: 'apple', url: 'https://www.apple.com', title: 'Apple' }]);
+  const [tabs, setTabs] = useState<Tab[]>([
+    { id: 'apple', url: 'https://www.apple.com', title: 'Apple', history: ['https://www.apple.com'], historyIndex: 0 }
+  ]);
   const [activeTab, setActiveTab] = useState('apple');
   const [addressInput, setAddressInput] = useState('https://www.apple.com');
   const [isLoading, setIsLoading] = useState(false);
 
+  const currentTab = tabs.find(t => t.id === activeTab);
+
+  // 导航到 URL
+  const navigateTo = (url: string, tabId: string) => {
+    setIsLoading(true);
+    setTimeout(() => {
+      const tabIdNormalized = url.toLowerCase().includes('apple') ? 'apple' :
+                             url.toLowerCase().includes('google') ? 'google' :
+                             url.toLowerCase().includes('github') ? 'github' : 'apple';
+
+      setTabs(prev => prev.map(tab => {
+        if (tab.id !== tabId) return tab;
+        const newHistory = [...tab.history.slice(0, tab.historyIndex + 1), url];
+        return {
+          ...tab,
+          url,
+          title: tabContents[tabIdNormalized]?.title || '新标签页',
+          history: newHistory,
+          historyIndex: newHistory.length - 1,
+        };
+      }));
+
+      if (!tabs.find(t => t.id === tabIdNormalized)) {
+        setTabs(prev => [...prev, {
+          id: tabIdNormalized,
+          url,
+          title: tabContents[tabIdNormalized]?.title || '新标签页',
+          history: [url],
+          historyIndex: 0,
+        }]);
+      }
+      setActiveTab(tabIdNormalized);
+      setAddressInput(url);
+      setIsLoading(false);
+    }, 300);
+  };
+
   // 处理地址栏提交
   const handleAddressSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    navigateTo(addressInput, activeTab);
+  };
+
+  // 后退
+  const goBack = () => {
+    if (!currentTab || currentTab.historyIndex <= 0) return;
+    const newIndex = currentTab.historyIndex - 1;
+    const url = currentTab.history[newIndex];
+    setTabs(prev => prev.map(tab =>
+      tab.id === activeTab ? { ...tab, historyIndex: newIndex, url } : tab
+    ));
+    setAddressInput(url);
+  };
+
+  // 前进
+  const goForward = () => {
+    if (!currentTab || currentTab.historyIndex >= currentTab.history.length - 1) return;
+    const newIndex = currentTab.historyIndex + 1;
+    const url = currentTab.history[newIndex];
+    setTabs(prev => prev.map(tab =>
+      tab.id === activeTab ? { ...tab, historyIndex: newIndex, url } : tab
+    ));
+    setAddressInput(url);
+  };
+
+  // 刷新
+  const refresh = () => {
     setIsLoading(true);
-    
-    // 模拟加载
-    setTimeout(() => {
-      const tabId = addressInput.toLowerCase().includes('apple') ? 'apple' :
-                    addressInput.toLowerCase().includes('google') ? 'google' :
-                    addressInput.toLowerCase().includes('github') ? 'github' : 'apple';
-      
-      if (!tabs.find(t => t.id === tabId)) {
-        setTabs([...tabs, { id: tabId, url: addressInput, title: tabContents[tabId]?.title || '新标签页' }]);
-      }
-      setActiveTab(tabId);
-      setIsLoading(false);
-    }, 500);
+    setTimeout(() => setIsLoading(false), 500);
   };
 
   // 添加新标签页
   const addTab = () => {
-    const newTab = { id: `tab-${Date.now()}`, url: '', title: '新标签页' };
+    const newTab: Tab = {
+      id: `tab-${Date.now()}`,
+      url: '',
+      title: '新标签页',
+      history: [''],
+      historyIndex: 0,
+    };
     setTabs([...tabs, newTab]);
     setActiveTab(newTab.id);
     setAddressInput('');
@@ -101,25 +181,56 @@ export const SafariApp = () => {
     setTabs(newTabs);
     if (activeTab === tabId) {
       setActiveTab(newTabs[newTabs.length - 1].id);
+      setAddressInput(newTabs[newTabs.length - 1].url);
     }
   };
 
   // 访问书签
   const visitBookmark = (url: string) => {
     setAddressInput(url);
-    setIsLoading(true);
-    setTimeout(() => {
-      const tabId = url.includes('apple') ? 'apple' :
-                    url.includes('google') ? 'google' :
-                    url.includes('github') ? 'github' : 'apple';
-      
-      if (!tabs.find(t => t.id === tabId)) {
-        setTabs([...tabs, { id: tabId, url, title: tabContents[tabId]?.title || '新标签页' }]);
-      }
-      setActiveTab(tabId);
-      setIsLoading(false);
-    }, 500);
+    navigateTo(url, activeTab);
   };
+
+  // 新标签页内容
+  const newTabContent = (
+    <div className="flex flex-col items-center justify-center h-full bg-gray-50 dark:bg-gray-900 p-8 overflow-y-auto">
+      <h2 className="text-xl font-semibold mb-6">个人收藏</h2>
+      <div className="grid grid-cols-4 gap-6 mb-8">
+        {favorites.map((fav) => (
+          <button
+            key={fav.name}
+            onClick={() => visitBookmark(fav.url)}
+            className="flex flex-col items-center p-3 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+          >
+            <div
+              className="w-14 h-14 rounded-full flex items-center justify-center text-white text-lg font-medium mb-2"
+              style={{ backgroundColor: fav.color }}
+            >
+              {fav.name[0]}
+            </div>
+            <span className="text-xs text-center">{fav.name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="w-full max-w-md">
+        <h3 className="text-sm font-medium text-gray-500 mb-3">经常访问的网站</h3>
+        <div className="grid grid-cols-2 gap-3">
+          {bookmarks.slice(0, 4).map((bm) => (
+            <button
+              key={bm.name}
+              onClick={() => visitBookmark(bm.url)}
+              className="flex items-center p-3 bg-white dark:bg-gray-800 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
+              <div className="w-8 h-8 rounded bg-gray-200 dark:bg-gray-600 flex items-center justify-center text-xs mr-3">
+                {bm.name[0]}
+              </div>
+              <span className="text-sm">{bm.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="h-full flex flex-col">
@@ -134,7 +245,10 @@ export const SafariApp = () => {
                   ? 'bg-white dark:bg-gray-900'
                   : 'hover:bg-gray-200 dark:hover:bg-gray-700'
               }`}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setActiveTab(tab.id);
+                setAddressInput(tab.url);
+              }}
             >
               <span className="max-w-[100px] truncate mr-2">{tab.title}</span>
               <button
@@ -160,17 +274,28 @@ export const SafariApp = () => {
       {/* 工具栏 */}
       <div className="h-10 flex items-center px-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center space-x-1 mr-2">
-          <button className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700">
+          <button
+            onClick={goBack}
+            disabled={!currentTab || currentTab.historyIndex <= 0}
+            className={`p-1 rounded ${currentTab && currentTab.historyIndex > 0 ? 'hover:bg-gray-200 dark:hover:bg-gray-700' : 'opacity-30 cursor-not-allowed'}`}
+          >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M15 18l-6-6 6-6"/>
             </svg>
           </button>
-          <button className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700">
+          <button
+            onClick={goForward}
+            disabled={!currentTab || currentTab.historyIndex >= currentTab.history.length - 1}
+            className={`p-1 rounded ${currentTab && currentTab.historyIndex < currentTab.history.length - 1 ? 'hover:bg-gray-200 dark:hover:bg-gray-700' : 'opacity-30 cursor-not-allowed'}`}
+          >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 18l6-6-6-6"/>
             </svg>
           </button>
-          <button className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700">
+          <button
+            onClick={refresh}
+            className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700"
+          >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
@@ -221,7 +346,6 @@ export const SafariApp = () => {
               onClick={() => visitBookmark(bookmark.url)}
               className="flex items-center px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700"
             >
-              <span className="mr-1">{bookmark.icon}</span>
               <span>{bookmark.name}</span>
             </button>
           ))}
@@ -230,18 +354,7 @@ export const SafariApp = () => {
 
       {/* 内容区域 */}
       <div className="flex-1 overflow-auto bg-white">
-        {tabContents[activeTab]?.content || (
-          <div className="flex items-center justify-center h-full text-gray-400">
-            <div className="text-center">
-              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="mx-auto mb-4">
-                <circle cx="12" cy="12" r="10"/>
-                <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
-              </svg>
-              <p className="text-lg font-medium">个人收藏</p>
-              <p className="text-sm mt-2">从书签栏中选择一个网站，或在地址栏中输入网址</p>
-            </div>
-          </div>
-        )}
+        {tabContents[activeTab]?.content || newTabContent}
       </div>
     </div>
   );

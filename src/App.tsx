@@ -9,22 +9,17 @@ import { ControlCenter } from './components/ControlCenter';
 import { useSystemStore, useWindowStore } from './stores';
 
 function App() {
-  const { isDarkMode, bootSystem, updateTime } = useSystemStore();
-  const { activeWindows } = useWindowStore();
+  // 精细 selector：只订阅 isDarkMode，避免其他 store 变更触发 App 全树重渲染
+  const isDarkMode = useSystemStore((s) => s.isDarkMode);
+  const bootSystem = useSystemStore((s) => s.bootSystem);
+  const activeWindows = useWindowStore((s) => s.activeWindows);
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [showControlCenter, setShowControlCenter] = useState(false);
 
-  // 系统启动
+  // 系统启动（时间更新已移至 MenuBar 内部，避免每秒重渲染整棵组件树）
   useEffect(() => {
     bootSystem();
-    
-    // 每秒更新时间
-    const timer = setInterval(() => {
-      updateTime();
-    }, 1000);
-    
-    return () => clearInterval(timer);
-  }, [bootSystem, updateTime]);
+  }, [bootSystem]);
 
   // 深色模式切换
   useEffect(() => {
@@ -57,11 +52,12 @@ function App() {
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.5 }}
-            className="text-center"
+            className="flex flex-col items-center justify-center"
           >
-            <svg width="80" height="80" viewBox="0 0 80 80" fill="white" className="mx-auto mb-4">
-              <path d="M65.5 62.5c-1.5 3.5-2.5 5-4.5 8-3 4-7 9.5-12 9.5s-7-4-13-4c-6.5 0-8 4-13.5 4-5.5 0-9-5-12-9.5C3.5 62 2.5 53.5 5 46.5c2-5.5 5.5-10 9.5-12.5 3.5-2 7.5-3.5 11.5-3.5 4.5 0 7.5 3 12 3s7-3.5 12.5-3c4 0 8 1.5 11 4-4.5 2.5-7.5 7-6 13.5 1.5 6 5 11 5 11s-3 1.5-5 4.5z"/>
-              <path d="M46.5 17c2.5-3 4-7 3.5-11.5-3.5 0-8 2.5-11 6-2.5 3-4.5 7-3.5 11 4 .5 8-2.5 11-5.5z"/>
+            {/* Apple Logo — 用 100x100 viewBox 配合 transform 实现完美居中 */}
+            <svg width="80" height="80" viewBox="0 0 100 100" fill="white" className="mb-4" style={{ display: 'block' }}>
+              <path d="M78.5 72.5c-1.5 3.5-2.5 5-4.5 8-3 4-7 9.5-12 9.5s-7-4-13-4c-6.5 0-8 4-13.5 4-5.5 0-9-5-12-9.5-7-8.5-8-17-5.5-24 2-5.5 5.5-10 9.5-12.5 3.5-2 7.5-3.5 11.5-3.5 4.5 0 7.5 3 12 3s7-3.5 12.5-3c4 0 8 1.5 11 4-4.5 2.5-7.5 7-6 13.5 1.5 6 5 11 5 11s-3 1.5-5 4.5z" transform="translate(-9, -5)"/>
+              <path d="M59.5 27c2.5-3 4-7 3.5-11.5-3.5 0-8 2.5-11 6-2.5 3-4.5 7-3.5 11 4 .5 8-2.5 11-5.5z" transform="translate(-9, -5)"/>
             </svg>
             <div className="w-48 h-1 bg-white/20 rounded-full overflow-hidden">
               <motion.div

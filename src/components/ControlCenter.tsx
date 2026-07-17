@@ -3,9 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useSystemStore } from '../stores';
 
 export const ControlCenter = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
-  const { isDarkMode, toggleDarkMode, accentColor, setAccentColor } = useSystemStore();
-  
-  // 控制中心状态
+  const isDarkMode = useSystemStore((s) => s.isDarkMode);
+  const toggleDarkMode = useSystemStore((s) => s.toggleDarkMode);
+  const accentColor = useSystemStore((s) => s.accentColor);
+  const setAccentColor = useSystemStore((s) => s.setAccentColor);
+
   const [wifiEnabled, setWifiEnabled] = useState(true);
   const [bluetoothEnabled, setBluetoothEnabled] = useState(true);
   const [airplaneMode, setAirplaneMode] = useState(false);
@@ -15,16 +17,16 @@ export const ControlCenter = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
   const [isPlaying, setIsPlaying] = useState(false);
 
   // 快捷开关组件
-  const ToggleButton = ({ 
-    icon, 
-    label, 
-    enabled, 
+  const ToggleButton = ({
+    icon,
+    label,
+    enabled,
     onToggle,
     color = '#007AFF'
-  }: { 
-    icon: string; 
-    label: string; 
-    enabled: boolean; 
+  }: {
+    icon: string;
+    label: string;
+    enabled: boolean;
     onToggle: () => void;
     color?: string;
   }) => (
@@ -32,11 +34,12 @@ export const ControlCenter = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
       whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
       onClick={onToggle}
-      className="flex flex-col items-center p-3 rounded-xl"
+      className="flex flex-col items-center p-3 rounded-xl cursor-pointer"
       style={{
-        background: enabled 
-          ? color 
+        background: enabled
+          ? color
           : isDarkMode ? 'rgba(50, 50, 50, 0.8)' : 'rgba(240, 240, 240, 0.8)',
+        transition: 'background 0.15s ease',
       }}
     >
       <span className="text-xl mb-1" style={{ filter: enabled ? 'brightness(0) invert(1)' : 'none' }}>
@@ -47,13 +50,13 @@ export const ControlCenter = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
   );
 
   // 滑块组件
-  const Slider = ({ 
-    icon, 
-    value, 
-    onChange 
-  }: { 
-    icon: string; 
-    value: number; 
+  const Slider = ({
+    icon,
+    value,
+    onChange
+  }: {
+    icon: string;
+    value: number;
     onChange: (value: number) => void;
   }) => (
     <div className="flex items-center space-x-3 p-3 rounded-xl"
@@ -92,7 +95,7 @@ export const ControlCenter = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
             initial={{ opacity: 0, scale: 0.95, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -10 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            transition={{ type: 'tween', duration: 0.15, ease: 'easeOut' }}
             className="fixed right-4 top-8 w-[320px] z-[70] rounded-2xl overflow-hidden shadow-2xl"
             style={{
               background: isDarkMode ? 'rgba(30, 30, 30, 0.95)' : 'rgba(255, 255, 255, 0.95)',
@@ -202,7 +205,8 @@ export const ControlCenter = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
                   <span className="text-sm font-medium">外观</span>
                   <button
                     onClick={toggleDarkMode}
-                    className="px-3 py-1 text-xs rounded-full bg-gray-200 dark:bg-gray-700"
+                    className="px-3 py-1 text-xs rounded-full"
+                    style={{ background: accentColor, color: 'white' }}
                   >
                     {isDarkMode ? '深色' : '浅色'}
                   </button>
@@ -222,26 +226,6 @@ export const ControlCenter = ({ isOpen, onClose }: { isOpen: boolean; onClose: (
                     ))}
                   </div>
                 </div>
-              </div>
-
-              {/* 快捷操作 */}
-              <div className="grid grid-cols-2 gap-3">
-                <button className="p-3 rounded-xl text-center"
-                  style={{
-                    background: isDarkMode ? 'rgba(50, 50, 50, 0.8)' : 'rgba(240, 240, 240, 0.8)',
-                  }}
-                >
-                  <div className="text-xl mb-1">🔒</div>
-                  <div className="text-xs">锁定屏幕</div>
-                </button>
-                <button className="p-3 rounded-xl text-center"
-                  style={{
-                    background: isDarkMode ? 'rgba(50, 50, 50, 0.8)' : 'rgba(240, 240, 240, 0.8)',
-                  }}
-                >
-                  <div className="text-xl mb-1">📷</div>
-                  <div className="text-xs">隔空投送</div>
-                </button>
               </div>
             </div>
           </motion.div>

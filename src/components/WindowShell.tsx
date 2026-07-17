@@ -1,4 +1,4 @@
-import { useCallback, useState, useRef } from 'react';
+import { useCallback, useState, useRef, memo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useWindowStore, useSystemStore } from '../stores';
 import type { WindowState } from '../types/window';
@@ -12,15 +12,15 @@ type ResizeDirection = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw' | null;
 // ============================================
 // macOS 精准交通灯按钮
 // ============================================
-const TrafficLights = ({ 
-  onClose, 
-  onMinimize, 
+const TrafficLights = memo(({
+  onClose,
+  onMinimize,
   onMaximize,
   isActive,
   isHovered,
   onHoverChange,
   isMaximized,
-}: { 
+}: {
   onClose: () => void;
   onMinimize: () => void;
   onMaximize: () => void;
@@ -107,12 +107,13 @@ const TrafficLights = ({
       </button>
     </div>
   );
-};
+});
+TrafficLights.displayName = 'TrafficLights';
 
 // ============================================
-// 窗口内容分发器
+// 窗口内容分发器 —— memo 避免父组件重渲染时重建
 // ============================================
-const WindowContent = ({ appId, params }: { appId: string; params?: Record<string, any> }) => {
+const WindowContent = memo(({ appId, params }: { appId: string; params?: Record<string, any> }) => {
   switch (appId) {
     case 'finder': return <FinderApp />;
     case 'safari': return <SafariApp />;
@@ -125,7 +126,8 @@ const WindowContent = ({ appId, params }: { appId: string; params?: Record<strin
     case 'photos': return <PhotosApp />;
     default: return <DefaultApp appId={appId} />;
   }
-};
+});
+WindowContent.displayName = 'WindowContent';
 
 const DefaultApp = ({ appId }: { appId: string }) => (
   <div className="h-full flex items-center justify-center" style={{ background: '#fff' }}>
@@ -160,20 +162,28 @@ const getCursorStyle = (dir: ResizeDirection): string => {
 };
 
 // ============================================
-// WindowShell 主组件
+// WindowShell 主组件 —— memo 隔离，只在 windowState 变化时重渲染
 // ============================================
 interface WindowShellProps {
   windowState: WindowState;
   children?: React.ReactNode;
 }
 
-export const WindowShell = ({ windowState, children }: WindowShellProps) => {
-  const { bringToFront, closeWindow, minimizeWindow, maximizeWindow, restoreWindow, moveWindow, resizeWindow } = useWindowStore();
-  const { isDarkMode } = useSystemStore();
+export const WindowShell = memo(({ windowState, children }: WindowShellProps) => {
+  const bringToFront = useWindowStore((s) => s.bringToFront);
+  const closeWindow = useWindowStore((s) => s.closeWindow);
+  const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
+  const maximizeWindow = useWindowStore((s) => s.maximizeWindow);
+  const restoreWindow = useWindowStore((s) => s.restoreWindow);
+  const moveWindow = useWindowStore((s) => s.moveWindow);
+  const resizeWindow = useWindowStore((s) => s.resizeWindow);
+  const isDarkMode = useSystemStore((s) => s.isDarkMode);
   
   // 拖拽状态
   const [isDragging, setIsDragging] = useState(false);
   const [isTrafficHovered, setIsTrafficHovered] = useState(false);
+  // 窗口容器 ref —— 用于在拖拽/缩放时关闭 backdrop-filter 提升性能
+  const windowRef = useRef<HTMLDivElement>(null);
   
   // 缩放状态
   const [resizeDir, setResizeDir] = useState<ResizeDirection>(null);
@@ -339,6 +349,19 @@ export const WindowShell = ({ windowState, children }: WindowShellProps) => {
     handleMaximize();
   }, [handleMaximize]);
 
+  // 拖拽/缩放时关闭 backdrop-filter 以提升性能，结束后恢复
+  useEffect(() => {
+    const el = windowRef.current;
+    if (!el) return;
+    if (isDragging || isResizing) {
+      el.style.setProperty('backdrop-filter', 'none');
+      el.style.setProperty('-webkit-backdrop-filter', 'none');
+    } else {
+      el.style.setProperty('backdrop-filter', '');
+      el.style.setProperty('-webkit-backdrop-filter', '');
+    }
+  }, [isDragging, isResizing]);
+
   // 最小化不渲染
   if (windowState.status === 'minimized') return null;
 
@@ -375,11 +398,12 @@ export const WindowShell = ({ windowState, children }: WindowShellProps) => {
         scale: isDragging ? 1.015 : 1,
       }}
       transition={{
-        x: isDragging || isResizing ? { type: 'tween', duration: 0 } : { type: 'spring', stiffness: 300, damping: 30 },
-        y: isDragging || isResizing ? { type: 'tween', duration: 0 } : { type: 'spring', stiffness: 300, damping: 30 },
-        width: isResizing ? { type: 'tween', duration: 0 } : { type: 'spring', stiffness: 300, damping: 30 },
-        height: isResizing ? { type: 'tween', duration: 0 } : { type: 'spring', stiffness: 300, damping: 30 },
-        scale: { type: 'spring', stiffness: 400, damping: 30 },
+        // 拖拽/缩放时用 tween 即时跟随；松手时用较短 tween 回弹（比 spring 更轻量）
+        x: isDragging || isResizing ? { type: 'tween', duration: 0 } : { type: 'tween', duration: 0.15, ease: 'easeOut' },
+        y: isDragging || isResizing ? { type: 'tween', duration: 0 } : { type: 'tween', duration: 0.15, ease: 'easeOut' },
+        width: isResizing ? { type: 'tween', duration: 0 } : { type: 'tween', duration: 0.15, ease: 'easeOut' },
+        height: isResizing ? { type: 'tween', duration: 0 } : { type: 'tween', duration: 0.15, ease: 'easeOut' },
+        scale: { type: 'tween', duration: 0.15, ease: 'easeOut' },
       }}
       
       // ===== 样式 =====
@@ -393,7 +417,8 @@ export const WindowShell = ({ windowState, children }: WindowShellProps) => {
       onMouseMove={handleMouseMove}
     >
       {/* ===== 窗口容器 ===== */}
-      <div 
+      <div
+        ref={windowRef}
         style={{
           width: '100%',
           height: '100%',
@@ -463,4 +488,5 @@ export const WindowShell = ({ windowState, children }: WindowShellProps) => {
       </div>
     </motion.div>
   );
-};
+});
+WindowShell.displayName = 'WindowShell';

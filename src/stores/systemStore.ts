@@ -16,11 +16,6 @@ const defaultWallpapers = [
 ];
 
 interface SystemStore extends SystemState {
-  // 时间操作
-  updateTime: () => void;
-  setTimeFormat: (is24Hour: boolean) => void;
-  setShowSeconds: (show: boolean) => void;
-  
   // 壁纸操作
   setWallpaper: (wallpaper: string) => void;
   addWallpaper: (wallpaper: string) => void;
@@ -51,12 +46,6 @@ interface SystemStore extends SystemState {
 }
 
 export const useSystemStore = create<SystemStore>((set, get) => ({
-  time: {
-    currentTime: new Date(),
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    is24HourFormat: true,
-    showSeconds: false,
-  },
   wallpaper: {
     currentWallpaper: '/wallpapers/sonoma.jpg',
     wallpapers: defaultWallpapers,
@@ -70,33 +59,6 @@ export const useSystemStore = create<SystemStore>((set, get) => ({
   notifications: [],
   isBooted: false,
   bootTime: undefined,
-
-  updateTime: () => {
-    set((state) => ({
-      time: {
-        ...state.time,
-        currentTime: new Date(),
-      },
-    }));
-  },
-
-  setTimeFormat: (is24Hour) => {
-    set((state) => ({
-      time: {
-        ...state.time,
-        is24HourFormat: is24Hour,
-      },
-    }));
-  },
-
-  setShowSeconds: (show) => {
-    set((state) => ({
-      time: {
-        ...state.time,
-        showSeconds: show,
-      },
-    }));
-  },
 
   setWallpaper: (wallpaper) => {
     set((state) => ({
@@ -201,10 +163,6 @@ export const useSystemStore = create<SystemStore>((set, get) => ({
     set({
       isBooted: true,
       bootTime: now,
-      time: {
-        ...get().time,
-        currentTime: new Date(),
-      },
     });
 
     // 添加启动通知
