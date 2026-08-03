@@ -13,7 +13,6 @@ export interface WallpaperSettings {
 }
 
 export interface SystemState {
-  time: SystemTime;
   wallpaper: WallpaperSettings;
   isDarkMode: boolean; // 深色模式
   accentColor: string; // 强调色

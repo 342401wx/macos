@@ -91,12 +91,9 @@ html, body, #root {
   justify-content: flex-end;
   padding: 4px;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.32, 0, 0.67, 0);
+  /* 用 CSS transition 替代 Framer Motion spring，大幅降低 GPU 开销 */
+  transition: transform 0.15s cubic-bezier(0.25, 0.1, 0.25, 1);
   will-change: transform;
-}
-
-.dock-icon:hover {
-  transform: translateY(-8px);
 }
 
 /* Dock 图标下方的小圆点指示器 */

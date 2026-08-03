@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useSystemStore } from '../stores';
+import { useSystemStore, useTimeStore } from '../stores';
 
 // 苹果 Logo SVG 组件
 const AppleLogo = () => (
@@ -54,33 +54,38 @@ const menuItems = [
   { label: '帮助' },
 ];
 
-export const MenuBar = ({ 
-  onShowNotificationCenter, 
-  onShowControlCenter 
-}: { 
+export const MenuBar = ({
+  onShowNotificationCenter,
+  onShowControlCenter
+}: {
   onShowNotificationCenter: () => void;
   onShowControlCenter: () => void;
 }) => {
-  const { time, isDarkMode } = useSystemStore();
-  const [currentTime, setCurrentTime] = useState(new Date());
+  // 精细 selector：只订阅 isDarkMode，不会因时间更新而重渲染
+  const isDarkMode = useSystemStore((s) => s.isDarkMode);
+  // 时间数据来自独立 store —— 只有 MenuBar 订阅它
+  const currentTime = useTimeStore((s) => s.currentTime);
+  const is24HourFormat = useTimeStore((s) => s.is24HourFormat);
+  const showSeconds = useTimeStore((s) => s.showSeconds);
+  const updateTime = useTimeStore((s) => s.updateTime);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
 
-  // 实时更新时间
+  // 全局唯一的秒针计时源
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentTime(new Date());
+      updateTime();
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [updateTime]);
 
   // 格式化时间
   const formatTime = (date: Date) => {
     const hours = date.getHours();
     const minutes = date.getMinutes();
-    const ampm = time.is24HourFormat ? '' : hours >= 12 ? 'PM' : 'AM';
-    const displayHours = time.is24HourFormat ? hours : hours % 12 || 12;
+    const ampm = is24HourFormat ? '' : hours >= 12 ? 'PM' : 'AM';
+    const displayHours = is24HourFormat ? hours : hours % 12 || 12;
     const timeStr = `${displayHours}:${minutes.toString().padStart(2, '0')}`;
-    return time.showSeconds ? `${timeStr}:${date.getSeconds().toString().padStart(2, '0')} ${ampm}` : `${timeStr} ${ampm}`;
+    return showSeconds ? `${timeStr}:${date.getSeconds().toString().padStart(2, '0')} ${ampm}` : `${timeStr} ${ampm}`;
   };
 
   // 格式化日期

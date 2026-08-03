@@ -189,10 +189,18 @@ const FileIcon = ({ node, isSelected, onClick, onDoubleClick, onContextMenu }: {
 // Finder 主应用 - 标准两栏式布局
 // ============================================
 export const FinderApp = () => {
-  const { root, getNodeByPath, createDirectory, deleteFile, deleteDirectory, renameFile, renameDirectory } = useVFSStore();
-  const { openWindow } = useWindowStore();
+  const root = useVFSStore((s) => s.root);
+  const getNodeByPath = useVFSStore((s) => s.getNodeByPath);
+  const createDirectory = useVFSStore((s) => s.createDirectory);
+  const deleteFile = useVFSStore((s) => s.deleteFile);
+  const deleteDirectory = useVFSStore((s) => s.deleteDirectory);
+  const renameFile = useVFSStore((s) => s.renameFile);
+  const renameDirectory = useVFSStore((s) => s.renameDirectory);
+  const openWindow = useWindowStore((s) => s.openWindow);
   
   const [currentPath, setCurrentPath] = useState('/Users/Admin');
+  const [history, setHistory] = useState<string[]>(['/Users/Admin']);
+  const [historyIndex, setHistoryIndex] = useState(0);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [children, setChildren] = useState<VFSNode[]>([]);
@@ -210,8 +218,32 @@ export const FinderApp = () => {
 
   // 导航
   const handleNavigate = (path: string) => {
+    // 截断历史记录中当前位置之后的部分，添加新路径
+    const newHistory = [...history.slice(0, historyIndex + 1), path];
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
     setCurrentPath(path);
     setSelectedNode(null);
+  };
+
+  // 后退
+  const handleGoBack = () => {
+    if (historyIndex > 0) {
+      const newIndex = historyIndex - 1;
+      setHistoryIndex(newIndex);
+      setCurrentPath(history[newIndex]);
+      setSelectedNode(null);
+    }
+  };
+
+  // 前进
+  const handleGoForward = () => {
+    if (historyIndex < history.length - 1) {
+      const newIndex = historyIndex + 1;
+      setHistoryIndex(newIndex);
+      setCurrentPath(history[newIndex]);
+      setSelectedNode(null);
+    }
   };
 
   // 点击
@@ -293,11 +325,6 @@ export const FinderApp = () => {
     setNewName('');
   };
 
-  // 返回上级
-  const handleGoBack = () => {
-    const parentPath = currentPath.split('/').slice(0, -1).join('/') || '/';
-    handleNavigate(parentPath);
-  };
 
   // 侧边栏项目
   const sidebarSections = [
@@ -375,15 +402,20 @@ export const FinderApp = () => {
         <div className="flex items-center gap-1 mr-3">
           <button
             onClick={handleGoBack}
-            className="p-1 rounded hover:bg-black/5 transition-colors"
-            disabled={currentPath === '/'}
-            style={{ opacity: currentPath === '/' ? 0.3 : 1 }}
+            disabled={historyIndex <= 0}
+            className="p-1 rounded hover:bg-black/5 transition-colors disabled:cursor-not-allowed"
+            style={{ opacity: historyIndex <= 0 ? 0.3 : 1 }}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M10 3L5 8L10 13" stroke="rgba(0,0,0,0.5)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </button>
-          <button className="p-1 rounded hover:bg-black/5 transition-colors">
+          <button
+            onClick={handleGoForward}
+            disabled={historyIndex >= history.length - 1}
+            className="p-1 rounded hover:bg-black/5 transition-colors disabled:cursor-not-allowed"
+            style={{ opacity: historyIndex >= history.length - 1 ? 0.3 : 1 }}
+          >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M6 3L11 8L6 13" stroke="rgba(0,0,0,0.5)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>

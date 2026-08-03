@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 import { useVFSStore } from '../../stores';
 
 export const TextEditApp = ({ params }: { params?: Record<string, any> }) => {
-  const { getNodeById, getNodeByPath, updateFileContent } = useVFSStore();
+  const getNodeById = useVFSStore((s) => s.getNodeById);
+  const getNodeByPath = useVFSStore((s) => s.getNodeByPath);
+  const updateFileContent = useVFSStore((s) => s.updateFileContent);
   
   // 文件信息
   const [fileId, setFileId] = useState<string | null>(params?.fileId || null);
@@ -50,17 +52,30 @@ export const TextEditApp = ({ params }: { params?: Record<string, any> }) => {
     }
   }, [content, originalContent]);
 
-  // 保存文件
+  // 新建文档
+  const handleNewDocument = () => {
+    setFileId(null);
+    setFilePath(null);
+    setFileName('未命名.txt');
+    setContent('');
+    setOriginalContent('');
+    setIsModified(false);
+    setSaveStatus('saved');
+  };
+
+  // 保存为新文件（当没有 fileId 时，提示用户从 Finder 保存）
   const handleSave = () => {
     if (!fileId) {
-      // 如果没有文件 ID，提示用户
-      alert('请先创建文件');
+      // 没有关联文件时，复制到剪贴板或提示
+      navigator.clipboard?.writeText(content).then(() => {
+        alert('内容已复制到剪贴板（没有关联文件，无法直接保存）');
+      }).catch(() => {
+        alert('没有关联文件，无法直接保存。请从 Finder 中打开文件进行编辑。');
+      });
       return;
     }
 
     setSaveStatus('saving');
-    
-    // 模拟保存延迟
     setTimeout(() => {
       updateFileContent(fileId, content);
       setOriginalContent(content);
@@ -85,6 +100,10 @@ export const TextEditApp = ({ params }: { params?: Record<string, any> }) => {
       e.preventDefault();
       handleSave();
     }
+    if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
+      e.preventDefault();
+      handleNewDocument();
+    }
   };
 
   return (
@@ -92,12 +111,18 @@ export const TextEditApp = ({ params }: { params?: Record<string, any> }) => {
       {/* 工具栏 */}
       <div className="h-10 flex items-center justify-between px-4 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center space-x-2">
-          <button 
+          <button
+            onClick={handleNewDocument}
+            className="px-2 py-1 text-sm bg-gray-100 dark:bg-gray-800 rounded hover:bg-gray-200 dark:hover:bg-gray-700"
+          >
+            新建
+          </button>
+          <button
             onClick={handleSave}
             disabled={!isModified || saveStatus === 'saving'}
             className={`px-2 py-1 text-sm rounded ${
-              isModified 
-                ? 'bg-blue-500 text-white hover:bg-blue-600' 
+              isModified || saveStatus === 'saving'
+                ? 'bg-blue-500 text-white hover:bg-blue-600'
                 : 'bg-gray-100 dark:bg-gray-800 text-gray-400'
             }`}
           >

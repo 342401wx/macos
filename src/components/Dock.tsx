@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { motion, useMotionValue, useTransform, useSpring } from 'framer-motion';
+import { useRef, useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import { useSystemStore, useWindowStore } from '../stores';
 
 // 应用图标数据
@@ -19,30 +19,15 @@ const dockApps = [
   { id: 'settings', name: '系统设置', icon: 'settings', color: '#8E8E93' },
 ];
 
-// 单个 Dock 图标组件
-const DockIcon = ({ 
-  app, 
-  mouseX 
-}: { 
-  app: typeof dockApps[0]; 
-  mouseX: any;
-}) => {
-  const { openWindow, restoreWindow, bringToFront, isWindowOpen, getWindowsByAppId } = useWindowStore();
+// 单个 Dock 图标组件 —— 用纯 CSS transition 替代 Framer Motion spring
+const DockIcon = ({ app }: { app: typeof dockApps[0] }) => {
+  const openWindow = useWindowStore((s) => s.openWindow);
+  const restoreWindow = useWindowStore((s) => s.restoreWindow);
+  const bringToFront = useWindowStore((s) => s.bringToFront);
+  const isWindowOpen = useWindowStore((s) => s.isWindowOpen);
+  const getWindowsByAppId = useWindowStore((s) => s.getWindowsByAppId);
   const ref = useRef<HTMLDivElement>(null);
-
-  // 计算图标与鼠标的距离
-  const distance = useTransform(mouseX, (val: number) => {
-    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
-    return val - bounds.x - bounds.width / 2;
-  });
-
-  // 根据距离计算缩放比例
-  const widthSync = useTransform(distance, [-150, 0, 150], [48, 70, 48]);
-  const width = useSpring(widthSync, {
-    mass: 0.1,
-    stiffness: 200,
-    damping: 15,
-  });
+  const [scale, setScale] = useState(1);
 
   // 处理点击
   const handleClick = () => {
@@ -160,22 +145,38 @@ const DockIcon = ({
     }
   };
 
+  // 鱼眼效果：根据鼠标距离计算缩放系数
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const iconCenter = rect.left + rect.width / 2;
+    const dist = Math.abs(e.clientX - iconCenter);
+    // 150px 内产生鱼眼效果，最大放大到 1.4 倍
+    const s = dist < 150 ? 1 + 0.4 * (1 - dist / 150) : 1;
+    setScale(s);
+  }, []);
+
+  const handleMouseLeaveIcon = useCallback(() => {
+    setScale(1);
+  }, []);
+
   return (
-    <motion.div
+    <div
       ref={ref}
       className="dock-icon"
-      style={{ width }}
+      style={{ transform: `scale(${scale}) translateY(${scale > 1 ? -8 : 0}px)` }}
       onClick={handleClick}
+      onMouseLeave={handleMouseLeaveIcon}
+      onMouseMove={handleMouseMove}
     >
       {renderIcon()}
       <div className="dock-indicator" />
-    </motion.div>
+    </div>
   );
 };
 
 export const Dock = () => {
-  const { isDarkMode } = useSystemStore();
-  const mouseX = useMotionValue(Infinity);
+  const isDarkMode = useSystemStore((s) => s.isDarkMode);
 
   return (
     <motion.div
@@ -184,13 +185,11 @@ export const Dock = () => {
       transition={{ type: 'spring', stiffness: 200, damping: 25, delay: 0.3 }}
       className="fixed bottom-2 left-1/2 -translate-x-1/2 z-50 no-select gpu-accelerated"
     >
-      <motion.div
-        onMouseMove={(e) => mouseX.set(e.pageX)}
-        onMouseLeave={() => mouseX.set(Infinity)}
+      <div
         className="dock-container"
       >
         {dockApps.map((app) => (
-          <DockIcon key={app.id} app={app} mouseX={mouseX} />
+          <DockIcon key={app.id} app={app} />
         ))}
         
         {/* 分隔线 */}
@@ -204,30 +203,24 @@ export const Dock = () => {
         />
         
         {/* 最近使用的应用 */}
-        <motion.div
-          className="dock-icon"
-          style={{ width: 48 }}
-        >
+        <div className="dock-icon" style={{ width: 48 }}>
           <svg viewBox="0 0 120 120" className="w-full h-full">
             <rect width="120" height="120" rx="26" fill="#8E8E93"/>
             <rect x="30" y="30" width="60" height="60" rx="8" fill="white"/>
             <rect x="40" y="40" width="40" height="40" rx="6" fill="#8E8E93"/>
           </svg>
           <div className="dock-indicator" />
-        </motion.div>
-        
-        <motion.div
-          className="dock-icon"
-          style={{ width: 48 }}
-        >
+        </div>
+
+        <div className="dock-icon" style={{ width: 48 }}>
           <svg viewBox="0 0 120 120" className="w-full h-full">
             <rect width="120" height="120" rx="26" fill="#8E8E93"/>
             <rect x="30" y="30" width="60" height="60" rx="8" fill="white"/>
             <rect x="40" y="40" width="40" height="40" rx="6" fill="#8E8E93"/>
           </svg>
           <div className="dock-indicator" />
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
     </motion.div>
   );
 };

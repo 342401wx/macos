@@ -75,8 +75,13 @@ const FileIcon = ({ node, isSelected, onClick }: {
 };
 
 export const DesktopArea = () => {
-  const { root, selectedNodes, selectNode, deselectNode, clearSelection, getNodeByPath } = useVFSStore();
-  const { wallpaper } = useSystemStore();
+  const root = useVFSStore((s) => s.root);
+  const selectedNodes = useVFSStore((s) => s.selectedNodes);
+  const selectNode = useVFSStore((s) => s.selectNode);
+  const deselectNode = useVFSStore((s) => s.deselectNode);
+  const clearSelection = useVFSStore((s) => s.clearSelection);
+  const getNodeByPath = useVFSStore((s) => s.getNodeByPath);
+  const wallpaper = useSystemStore((s) => s.wallpaper);
   const [desktopFiles, setDesktopFiles] = useState<VFSNode[]>([]);
 
   // 获取桌面文件
